@@ -1,0 +1,33 @@
+build/
+DerivedData/
+.DS_Store
+*.xcresult
+*.log
+*.swp
+*.tmp
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+.netrc
+
+# Apple release artifacts
+*.xcarchive
+*.dSYM
+*.ipa
+*.pkg
+*.dmg
+*.app
+ExportOptions*.plist
