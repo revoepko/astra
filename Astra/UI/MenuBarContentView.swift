@@ -170,6 +170,13 @@ struct MenuBarContentView: View {
             }
             .buttonStyle(.bordered)
 
+            if model.isUpdateCheckingAvailable {
+                Button("업데이트 확인") {
+                    model.checkForUpdates()
+                }
+                .buttonStyle(.bordered)
+            }
+
             Spacer()
 
             Button("종료") {

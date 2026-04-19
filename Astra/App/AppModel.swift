@@ -48,6 +48,7 @@ final class AppModel: ObservableObject {
     private let statsService: PowerStatsService
     private let sleepMonitor: SleepMonitoring
     private let thresholdSettings: ThresholdMonitoringSettings
+    private let updateChecker: UpdateChecking
 
     private var displayTimer: Timer?
     private var storageTimer: Timer?
@@ -71,7 +72,8 @@ final class AppModel: ObservableObject {
         observedPowerIntervalStore: ObservedPowerIntervalStore = DiscardingObservedPowerIntervalStore(),
         statsService: PowerStatsService,
         sleepMonitor: SleepMonitoring,
-        thresholdSettings: ThresholdMonitoringSettings = .default
+        thresholdSettings: ThresholdMonitoringSettings = .default,
+        updateChecker: UpdateChecking? = nil
     ) {
         self.powerReader = powerReader
         self.sampleStore = sampleStore
@@ -80,6 +82,7 @@ final class AppModel: ObservableObject {
         self.statsService = statsService
         self.sleepMonitor = sleepMonitor
         self.thresholdSettings = thresholdSettings
+        self.updateChecker = updateChecker ?? DisabledUpdateChecker()
         self.thresholdPolicy = thresholdSettings.makePolicy()
 
         let now = Date()
@@ -148,7 +151,8 @@ final class AppModel: ObservableObject {
             sleepEventStore: bootstrap.makeSleepEventStore(),
             observedPowerIntervalStore: JSONObservedPowerIntervalStore(url: AppPaths.observedPowerIntervalsURL()),
             statsService: PowerStatsService(),
-            sleepMonitor: WorkspaceSleepMonitor()
+            sleepMonitor: WorkspaceSleepMonitor(),
+            updateChecker: LiveUpdateCheckerFactory.make()
         )
     }
 
@@ -195,6 +199,10 @@ final class AppModel: ObservableObject {
 
     var hasObservedPowerUsageData: Bool {
         observedPowerUsage.today != nil || observedPowerUsage.week != nil || observedPowerUsage.month != nil
+    }
+
+    var isUpdateCheckingAvailable: Bool {
+        updateChecker.isUpdateCheckingAvailable
     }
 
     var thresholdStatusTitle: String {
@@ -268,6 +276,11 @@ final class AppModel: ObservableObject {
         refreshEnergyUsage(referenceDate: now)
         refreshThresholdStatus(referenceDate: now, powerWatts: watts)
         refreshSleepSummary()
+    }
+
+    func checkForUpdates() {
+        guard updateChecker.isUpdateCheckingAvailable else { return }
+        updateChecker.checkForUpdates()
     }
 
     func quit() {
