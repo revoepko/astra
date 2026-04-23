@@ -7,9 +7,9 @@ enum SleepEventType: String, Codable, CaseIterable {
     var displayName: String {
         switch self {
         case .sleep:
-            return "슬립"
+            return AppLocalization.localized("sleep.sleep")
         case .darkWake:
-            return "백그라운드 활성"
+            return AppLocalization.localized("sleep.darkWake")
         }
     }
 }
@@ -36,11 +36,11 @@ enum ObservedPowerIntervalState: String, Codable, CaseIterable {
     var displayName: String {
         switch self {
         case .awake:
-            return "깨어 있음"
+            return AppLocalization.localized("sleep.awake")
         case .sleep:
-            return "슬립"
+            return AppLocalization.localized("sleep.sleep")
         case .darkWake:
-            return "백그라운드 활성"
+            return AppLocalization.localized("sleep.darkWake")
         }
     }
 }

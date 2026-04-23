@@ -12,19 +12,30 @@ enum EnergyUsageMetric: CaseIterable, Hashable, Identifiable {
     var title: String {
         switch self {
         case .todayUsage:
-            return "오늘 사용량"
+            return AppLocalization.localized("energyMetric.today")
         case .weekUsage:
-            return "이번주 사용량"
+            return AppLocalization.localized("energyMetric.week")
         case .monthUsage:
-            return "이번달 사용량"
+            return AppLocalization.localized("energyMetric.month")
         }
     }
 }
 
-enum CurrentPowerQualityStatus: String {
-    case normal = "정상"
-    case warning = "주의"
-    case unavailable = "읽기 불가"
+enum CurrentPowerQualityStatus {
+    case normal
+    case warning
+    case unavailable
+
+    var title: String {
+        switch self {
+        case .normal:
+            return AppLocalization.localized("currentPower.status.normal")
+        case .warning:
+            return AppLocalization.localized("currentPower.status.warning")
+        case .unavailable:
+            return AppLocalization.localized("currentPower.status.unavailable")
+        }
+    }
 }
 
 @MainActor
@@ -33,10 +44,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var currentPowerQualityStatus: CurrentPowerQualityStatus = .normal
     @Published private(set) var currentReadFailureCount = 0
     @Published var energyUsage: PowerEnergyUsage = .empty
-    @Published var recentSleepSummary = "최근 슬립 기록 없음"
+    @Published var recentSleepSummary = AppLocalization.localized("sleep.none")
     @Published private(set) var recentSleepDetails: RecentSleepDetails?
     @Published private(set) var observedPowerUsage = ObservedPowerUsageWindows.empty
-    @Published private(set) var observedPowerUsageNote = "관측 데이터가 쌓이면 전기 사용 시간이 표시됩니다."
+    @Published private(set) var observedPowerUsageNote = AppLocalization.localized("observed.note.empty")
     @Published var selectedEnergyUsageMetric: EnergyUsageMetric = .todayUsage
     @Published var thresholdState: ThresholdPolicyState = .insufficientData
     @Published var thresholdAction: ThresholdPolicyAction = .none
@@ -175,10 +186,10 @@ final class AppModel: ObservableObject {
 
     var energyUsageStatusDisplay: String {
         if hasEnergyUsageData {
-            return "오늘, 이번주, 이번달 관측 사용량"
+            return AppLocalization.localized("energy.status.available")
         }
 
-        return "저장된 샘플이 쌓이면 사용량이 표시됩니다."
+        return AppLocalization.localized("energy.status.empty")
     }
 
     var hasEnergyUsageData: Bool {
@@ -207,64 +218,76 @@ final class AppModel: ObservableObject {
 
     var thresholdStatusTitle: String {
         guard thresholdSettings.isEnabled else {
-            return "임계치 모니터링 꺼짐"
+            return AppLocalization.localized("threshold.title.disabled")
         }
 
         switch thresholdState {
         case .insufficientData:
-            return "임계치 판단 대기 중"
+            return AppLocalization.localized("threshold.title.insufficientData")
         case .normal:
-            return thresholdAction == .recovered ? "임계치 회복" : "임계치 여유 있음"
+            return thresholdAction == .recovered
+                ? AppLocalization.localized("threshold.title.recovered")
+                : AppLocalization.localized("threshold.title.normal")
         case .approaching:
-            return "임계치 근접"
+            return AppLocalization.localized("threshold.title.approaching")
         case .exceeded:
-            return "임계치 초과"
+            return AppLocalization.localized("threshold.title.exceeded")
         }
     }
 
     var currentPowerQualityStatusTitle: String {
-        currentPowerQualityStatus.rawValue
+        currentPowerQualityStatus.title
     }
 
     var currentPowerQualityAccessory: String {
         switch currentPowerQualityStatus {
         case .normal:
-            return "추정치"
+            return AppLocalization.localized("currentPower.estimate")
         case .warning:
             if (latestPowerReadingStateFlags & PowerSample.QualityFlags.invalidValue) != 0 {
-                return "비정상 값 감지"
+                return AppLocalization.localized("currentPower.accessory.invalidValue")
             }
 
             if (latestPowerReadingStateFlags & PowerSample.QualityFlags.suspectJump) != 0 {
-                return "급격한 변화 감지"
+                return AppLocalization.localized("currentPower.accessory.suspectJump")
             }
 
-            return "주의"
+            return AppLocalization.localized("currentPower.status.warning")
         case .unavailable:
             if currentReadFailureCount > 0 {
-                return "연속 읽기 실패 \(currentReadFailureCount)회"
+                return AppLocalization.localized("currentPower.accessory.readFailures", currentReadFailureCount)
             }
-            return "읽기 불가"
+            return AppLocalization.localized("currentPower.status.unavailable")
         }
     }
 
     var thresholdStatusDetail: String {
         guard let configuration = thresholdSettings.manualConfiguration else {
-            return "설정을 켜면 수동 임계치 기준으로 현재 전력을 평가합니다."
+            return AppLocalization.localized("threshold.detail.disabled")
         }
 
         switch thresholdState {
         case .insufficientData:
-            return "판정에 필요한 샘플이 아직 부족합니다."
+            return AppLocalization.localized("threshold.detail.insufficientData")
         case .normal:
             if thresholdAction == .recovered {
-                return "최근 경고 구간에서 회복했습니다."
+                return AppLocalization.localized("threshold.detail.recovered")
             }
-            return "경고 \(formatWatts(configuration.warningThreshold)), 초과 \(formatWatts(configuration.exceededThreshold)) 기준"
+            return AppLocalization.localized(
+                "threshold.detail.normal",
+                formatWatts(configuration.warningThreshold),
+                formatWatts(configuration.exceededThreshold)
+            )
         case .approaching:
-            return "경고 기준 \(formatWatts(configuration.warningThreshold)) 근처입니다."
+            return AppLocalization.localized(
+                "threshold.detail.approaching",
+                formatWatts(configuration.warningThreshold)
+            )
         case .exceeded:
-            return "초과 기준 \(formatWatts(configuration.exceededThreshold))를 넘었습니다."
+            return AppLocalization.localized(
+                "threshold.detail.exceeded",
+                formatWatts(configuration.exceededThreshold)
+            )
         }
     }
 
@@ -478,9 +501,9 @@ final class AppModel: ObservableObject {
         observedPowerUsage = statsService.observedPowerUsage(from: intervals, now: referenceDate)
 
         if hasObservedPowerUsageData {
-            observedPowerUsageNote = "관측 기준 집계입니다. 앱이 실행되지 않은 구간은 버립니다."
+            observedPowerUsageNote = AppLocalization.localized("observed.note.available")
         } else {
-            observedPowerUsageNote = "관측 데이터가 쌓이면 전기 사용 시간이 표시됩니다."
+            observedPowerUsageNote = AppLocalization.localized("observed.note.empty")
         }
     }
 
@@ -514,7 +537,7 @@ final class AppModel: ObservableObject {
     private func refreshSleepSummary() {
         if let activeSleepSession {
             let start = Self.dateFormatter.string(from: activeSleepSession.startAt)
-            recentSleepSummary = "현재 \(activeSleepSession.type.displayName) 중 (\(start) 시작)"
+            recentSleepSummary = AppLocalization.localized("sleep.current", activeSleepSession.type.displayName, start)
             recentSleepDetails = nil
             return
         }
@@ -527,7 +550,7 @@ final class AppModel: ObservableObject {
             events = []
         }
         guard let recentSession = recentSleepSession(from: events) else {
-            recentSleepSummary = "최근 슬립 기록 없음"
+            recentSleepSummary = AppLocalization.localized("sleep.none")
             recentSleepDetails = nil
             return
         }
@@ -539,12 +562,12 @@ final class AppModel: ObservableObject {
 
         if recentSession.darkWakeDuration > 0 {
             let darkWakeDuration = formatSleepDuration(recentSession.darkWakeDuration)
-            recentSleepSummary = "\(recentSession.title) \(durationString) (\(range))\n백그라운드 활성 \(darkWakeDuration) 포함"
+            recentSleepSummary = "\(recentSession.title) \(durationString) (\(range))\n\(AppLocalization.localized("sleep.darkWake")) \(AppLocalization.localized("sleep.durationIncluded", darkWakeDuration))"
             recentSleepDetails = RecentSleepDetails(
                 title: recentSession.title,
                 duration: durationString,
                 range: range,
-                supplementalTitle: "백그라운드 활성",
+                supplementalTitle: AppLocalization.localized("sleep.darkWake"),
                 supplementalDuration: darkWakeDuration
             )
             return
@@ -689,13 +712,13 @@ final class AppModel: ObservableObject {
     }
 
     private func formatObservedDuration(_ value: TimeInterval?) -> String {
-        guard let value else { return "관측 대기 중" }
-        return Self.observedDurationFormatter.string(from: value) ?? "0분"
+        guard let value else { return AppLocalization.localized("observed.waiting") }
+        return AppLocalization.duration(value, allowedUnits: [.day, .hour, .minute], zeroUnit: .minute)
     }
 
     private func formatNumber(_ value: Double?) -> String {
         guard let value else { return "--.-" }
-        return Self.numberFormatter.string(from: NSNumber(value: value)) ?? "--.-"
+        return Self.numberFormatter().string(from: NSNumber(value: value)) ?? "--.-"
     }
 
     private func formatWatts(_ value: Double) -> String {
@@ -733,7 +756,7 @@ final class AppModel: ObservableObject {
 
     private func formatEnergyUsageText(_ value: Double?) -> String {
         guard value != nil else {
-            return "샘플 대기 중"
+            return AppLocalization.localized("sample.waiting")
         }
 
         let formatted = formatEnergy(value)
@@ -747,11 +770,11 @@ final class AppModel: ObservableObject {
 
         if value >= 1000 {
             let kilowattHours = value / 1000
-            let text = Self.kilowattHourFormatter.string(from: NSNumber(value: kilowattHours)) ?? "--.-"
+            let text = Self.kilowattHourFormatter().string(from: NSNumber(value: kilowattHours)) ?? "--.-"
             return (text, "kWh")
         }
 
-        let text = Self.wattHourFormatter.string(from: NSNumber(value: value)) ?? "--.-"
+        let text = Self.wattHourFormatter().string(from: NSNumber(value: value)) ?? "--.-"
         return (text, "Wh")
     }
 
@@ -788,60 +811,39 @@ final class AppModel: ObservableObject {
     }
 
     private func formatSleepDuration(_ value: TimeInterval) -> String {
-        if let text = Self.durationFormatter.string(from: value), !text.isEmpty {
-            return text
+        if value >= 60 {
+            return AppLocalization.duration(value, allowedUnits: [.hour, .minute], zeroUnit: .minute)
         }
 
-        return Self.shortDurationFormatter.string(from: value) ?? "0초"
+        return AppLocalization.duration(value, allowedUnits: [.minute, .second], zeroUnit: .second)
     }
 
-    private static let numberFormatter: NumberFormatter = {
+    private static func numberFormatter() -> NumberFormatter {
         let formatter = NumberFormatter()
+        formatter.locale = AppLocalization.language.locale
         formatter.minimumFractionDigits = 1
         formatter.maximumFractionDigits = 1
         formatter.minimumIntegerDigits = 1
         return formatter
-    }()
+    }
 
-    private static let wattHourFormatter: NumberFormatter = {
+    private static func wattHourFormatter() -> NumberFormatter {
         let formatter = NumberFormatter()
+        formatter.locale = AppLocalization.language.locale
         formatter.minimumFractionDigits = 1
         formatter.maximumFractionDigits = 1
         formatter.minimumIntegerDigits = 1
         return formatter
-    }()
+    }
 
-    private static let kilowattHourFormatter: NumberFormatter = {
+    private static func kilowattHourFormatter() -> NumberFormatter {
         let formatter = NumberFormatter()
+        formatter.locale = AppLocalization.language.locale
         formatter.minimumFractionDigits = 2
         formatter.maximumFractionDigits = 2
         formatter.minimumIntegerDigits = 1
         return formatter
-    }()
-
-    private static let durationFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.hour, .minute]
-        formatter.unitsStyle = .abbreviated
-        formatter.zeroFormattingBehavior = .dropAll
-        return formatter
-    }()
-
-    private static let shortDurationFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.minute, .second]
-        formatter.unitsStyle = .abbreviated
-        formatter.zeroFormattingBehavior = .dropAll
-        return formatter
-    }()
-
-    private static let observedDurationFormatter: DateComponentsFormatter = {
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.day, .hour, .minute]
-        formatter.unitsStyle = .abbreviated
-        formatter.zeroFormattingBehavior = .dropAll
-        return formatter
-    }()
+    }
 
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()

@@ -23,7 +23,7 @@ struct MenuBarContentView: View {
     private var heroSection: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("현재 전력")
+                Text(AppLocalization.localized("currentPower.title"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .textCase(.uppercase)
@@ -40,7 +40,7 @@ struct MenuBarContentView: View {
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("추정치")
+                    Text(AppLocalization.localized("currentPower.estimate"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text("·")
@@ -50,7 +50,8 @@ struct MenuBarContentView: View {
                         .font(.caption.weight(.medium))
                         .foregroundStyle(currentPowerQualityStatusColor)
 
-                    if !model.currentPowerQualityAccessory.isEmpty && model.currentPowerQualityAccessory != "추정치" {
+                    if !model.currentPowerQualityAccessory.isEmpty
+                        && model.currentPowerQualityAccessory != AppLocalization.localized("currentPower.estimate") {
                         Text("·")
                             .font(.caption)
                             .foregroundStyle(.tertiary)
@@ -109,7 +110,7 @@ struct MenuBarContentView: View {
 
     private var sleepSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            sectionTitle("최근 슬립")
+            sectionTitle(AppLocalization.localized("sleep.recentTitle"))
 
             if let details = model.recentSleepDetails {
                 usageRow(label: details.title, value: details.duration)
@@ -124,7 +125,10 @@ struct MenuBarContentView: View {
 
                 if let supplementalTitle = details.supplementalTitle,
                    let supplementalDuration = details.supplementalDuration {
-                    usageRow(label: supplementalTitle, value: "\(supplementalDuration) 포함")
+                    usageRow(
+                        label: supplementalTitle,
+                        value: AppLocalization.localized("sleep.durationIncluded", supplementalDuration)
+                    )
                 }
             } else {
                 Text(model.recentSleepSummary)
@@ -139,11 +143,11 @@ struct MenuBarContentView: View {
 
     private var observedPowerUsageSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("전기 사용 시간")
+            sectionTitle(AppLocalization.localized("observed.sectionTitle"))
 
-            usageRow(label: "오늘", value: model.todayObservedPowerUsageDisplay)
-            usageRow(label: "이번주", value: model.weekObservedPowerUsageDisplay)
-            usageRow(label: "이번달", value: model.monthObservedPowerUsageDisplay)
+            usageRow(label: AppLocalization.localized("observed.today"), value: model.todayObservedPowerUsageDisplay)
+            usageRow(label: AppLocalization.localized("observed.week"), value: model.weekObservedPowerUsageDisplay)
+            usageRow(label: AppLocalization.localized("observed.month"), value: model.monthObservedPowerUsageDisplay)
 
             Text(model.observedPowerUsageNote)
                 .font(.caption)
@@ -165,13 +169,13 @@ struct MenuBarContentView: View {
 
     private var actionRow: some View {
         HStack(spacing: 10) {
-            Button("지금 새로고침") {
+            Button(AppLocalization.localized("action.refreshNow")) {
                 model.manualRefresh()
             }
             .buttonStyle(.bordered)
 
             if model.isUpdateCheckingAvailable {
-                Button("업데이트 확인") {
+                Button(AppLocalization.localized("action.checkForUpdates")) {
                     model.checkForUpdates()
                 }
                 .buttonStyle(.bordered)
@@ -179,7 +183,7 @@ struct MenuBarContentView: View {
 
             Spacer()
 
-            Button("종료") {
+            Button(AppLocalization.localized("action.quit")) {
                 model.quit()
             }
             .buttonStyle(.plain)

@@ -37,18 +37,18 @@ struct PowerSample: Equatable {
 
     var qualityStateDisplay: String {
         if isReadFailed {
-            return "읽기 실패"
+            return AppLocalization.localized("powerSample.quality.readFailed")
         }
 
         if isInvalidValue {
-            return "비정상 값"
+            return AppLocalization.localized("powerSample.quality.invalidValue")
         }
 
         if isSuspectJump {
-            return "의심 점프"
+            return AppLocalization.localized("powerSample.quality.suspectJump")
         }
 
-        return "정상"
+        return AppLocalization.localized("powerSample.quality.normal")
     }
 }
 
