@@ -2,12 +2,14 @@ import SwiftUI
 
 struct MenuBarContentView: View {
     @ObservedObject var model: AppModel
+    @State private var isThermalSectionExpanded = false
 
     var body: some View {
         // Keep the root view non-scrollable: MenuBarExtra(.window) did not open
         // reliably in the local macOS menu bar when wrapped in a ScrollView.
         VStack(alignment: .leading, spacing: 18) {
             heroSection
+            thermalSection
             Divider()
             observedPowerUsageSection
             Divider()
@@ -156,6 +158,67 @@ struct MenuBarContentView: View {
         }
     }
 
+    private var thermalSection: some View {
+        DisclosureGroup(isExpanded: $isThermalSectionExpanded) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.thermalStateDetail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if model.recentThermalChanges.isEmpty {
+                    Text(AppLocalization.localized("thermal.history.empty"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(model.recentThermalChanges) { change in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(Self.thermalHistoryTimeFormatter.string(from: change.observedAt))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+
+                                Text(model.thermalChangeSummary(change))
+                                    .font(.caption)
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+
+                            if let observationDetail = model.thermalChangeObservationDetail(change) {
+                                Text(observationDetail)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.leading, 52)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.top, 4)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "thermometer.medium")
+                    .accessibilityHidden(true)
+
+                Text(AppLocalization.localized("thermal.section.title"))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+
+                Circle()
+                    .fill(thermalStateColor)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+
+                Text(model.thermalStateTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+
+                Spacer(minLength: 0)
+            }
+        }
+        .disclosureGroupStyle(.automatic)
+    }
+
     private var usageValueColor: Color {
         switch model.selectedEnergyUsageMetric {
         case .todayUsage:
@@ -220,4 +283,26 @@ struct MenuBarContentView: View {
             return .red
         }
     }
+
+    private var thermalStateColor: Color {
+        switch model.thermalState {
+        case .nominal:
+            return .green
+        case .fair:
+            return .yellow
+        case .serious:
+            return .orange
+        case .critical:
+            return .red
+        case .unknown:
+            return .gray
+        }
+    }
+
+    private static let thermalHistoryTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter
+    }()
 }

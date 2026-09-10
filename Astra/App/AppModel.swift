@@ -51,6 +51,8 @@ final class AppModel: ObservableObject {
     @Published var selectedEnergyUsageMetric: EnergyUsageMetric = .todayUsage
     @Published var thresholdState: ThresholdPolicyState = .insufficientData
     @Published var thresholdAction: ThresholdPolicyAction = .none
+    @Published private(set) var thermalState: ThermalState = .unknown
+    @Published private(set) var recentThermalChanges: [ThermalStateChange] = []
 
     private let powerReader: PowerReading
     private let sampleStore: SampleStore
@@ -58,6 +60,7 @@ final class AppModel: ObservableObject {
     private let observedPowerIntervalStore: ObservedPowerIntervalStore
     private let statsService: PowerStatsService
     private let sleepMonitor: SleepMonitoring
+    private let thermalMonitor: ThermalMonitoring
     private let thresholdSettings: ThresholdMonitoringSettings
     private let updateChecker: UpdateChecking
 
@@ -74,6 +77,7 @@ final class AppModel: ObservableObject {
     private var workspaceLifecycleObservers: [NSObjectProtocol] = []
     private var didFinalizeObservedSession = false
     private var didShutdown = false
+    private var hasReceivedInitialThermalSnapshot = false
     nonisolated private static let logger = Logger(subsystem: "com.epko.astra", category: "AppModel")
 
     init(
@@ -83,6 +87,7 @@ final class AppModel: ObservableObject {
         observedPowerIntervalStore: ObservedPowerIntervalStore = DiscardingObservedPowerIntervalStore(),
         statsService: PowerStatsService,
         sleepMonitor: SleepMonitoring,
+        thermalMonitor: ThermalMonitoring = DisabledThermalMonitor(),
         thresholdSettings: ThresholdMonitoringSettings = .default,
         updateChecker: UpdateChecking? = nil
     ) {
@@ -92,6 +97,7 @@ final class AppModel: ObservableObject {
         self.observedPowerIntervalStore = observedPowerIntervalStore
         self.statsService = statsService
         self.sleepMonitor = sleepMonitor
+        self.thermalMonitor = thermalMonitor
         self.thresholdSettings = thresholdSettings
         self.updateChecker = updateChecker ?? DisabledUpdateChecker()
         self.thresholdPolicy = thresholdSettings.makePolicy()
@@ -107,6 +113,7 @@ final class AppModel: ObservableObject {
         registerLifecycleObservers()
         startTimers()
         startSleepMonitoring()
+        startThermalMonitoring()
     }
 
     deinit {
@@ -151,6 +158,7 @@ final class AppModel: ObservableObject {
         displayTimer?.invalidate()
         storageTimer?.invalidate()
         sleepMonitor.stop()
+        thermalMonitor.stop()
     }
 
     static func live() -> AppModel {
@@ -163,6 +171,7 @@ final class AppModel: ObservableObject {
             observedPowerIntervalStore: JSONObservedPowerIntervalStore(url: AppPaths.observedPowerIntervalsURL()),
             statsService: PowerStatsService(),
             sleepMonitor: WorkspaceSleepMonitor(),
+            thermalMonitor: ProcessThermalMonitor(),
             updateChecker: LiveUpdateCheckerFactory.make()
         )
     }
@@ -239,6 +248,30 @@ final class AppModel: ObservableObject {
         currentPowerQualityStatus.title
     }
 
+    var thermalStateTitle: String {
+        AppLocalization.localized(thermalState.titleKey)
+    }
+
+    var thermalStateDetail: String {
+        AppLocalization.localized("thermal.detail.scope")
+    }
+
+    func thermalChangeSummary(_ change: ThermalStateChange) -> String {
+        let transition = "\(AppLocalization.localized(change.from.titleKey)) → \(AppLocalization.localized(change.to.titleKey))"
+        guard change.to == .nominal,
+              change.from != .unknown,
+              change.from != .nominal else {
+            return transition
+        }
+        let recovered = AppLocalization.localized("thermal.change.recovered")
+        return "\(transition) · \(recovered)"
+    }
+
+    func thermalChangeObservationDetail(_ change: ThermalStateChange) -> String? {
+        guard change.reason == .wake else { return nil }
+        return AppLocalization.localized("thermal.change.wake")
+    }
+
     var currentPowerQualityAccessory: String {
         switch currentPowerQualityStatus {
         case .normal:
@@ -299,6 +332,7 @@ final class AppModel: ObservableObject {
         refreshEnergyUsage(referenceDate: now)
         refreshThresholdStatus(referenceDate: now, powerWatts: watts)
         refreshSleepSummary()
+        thermalMonitor.refresh()
     }
 
     func checkForUpdates() {
@@ -364,6 +398,53 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func startThermalMonitoring() {
+        thermalMonitor.start { [weak self] snapshot in
+            self?.handleThermalStateChangeFromMonitor(snapshot)
+        }
+    }
+
+    private func handleThermalStateChangeFromMonitor(_ snapshot: ThermalStateSnapshot) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                handleThermalStateChange(snapshot)
+            }
+            return
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                self?.handleThermalStateChange(snapshot)
+            }
+        }
+    }
+
+    private func handleThermalStateChange(_ snapshot: ThermalStateSnapshot) {
+        guard !didShutdown else { return }
+
+        if !hasReceivedInitialThermalSnapshot {
+            hasReceivedInitialThermalSnapshot = true
+            thermalState = snapshot.state
+            return
+        }
+
+        guard snapshot.state != thermalState else { return }
+
+        recentThermalChanges.insert(
+            ThermalStateChange(
+                from: thermalState,
+                to: snapshot.state,
+                observedAt: snapshot.observedAt,
+                reason: snapshot.reason
+            ),
+            at: 0
+        )
+        if recentThermalChanges.count > 3 {
+            recentThermalChanges.removeLast(recentThermalChanges.count - 3)
+        }
+        thermalState = snapshot.state
+    }
+
     private func handleSleepStateChangeFromMonitor(_ snapshot: SleepStateSnapshot) {
         if Thread.isMainThread {
             MainActor.assumeIsolated {
@@ -387,6 +468,7 @@ final class AppModel: ObservableObject {
         removeLifecycleObservers()
         invalidateTimers()
         sleepMonitor.stop()
+        thermalMonitor.stop()
     }
 
     private func removeLifecycleObservers() {

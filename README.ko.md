@@ -15,6 +15,7 @@ Astra는 macOS 메뉴바에서 시스템 전력 사용량 추정치를 확인하
 - sleep, wake, dark wake interval 기록
 - 5초 간격 샘플 수집
 - 최근 30일 로컬 샘플 보관
+- 현재 macOS 열 상태와 최근 상태 변경 3건.
 
 ## 정확도
 

@@ -45,3 +45,13 @@
 "threshold.title.insufficientData" = "임계치 판단 대기 중";
 "threshold.title.normal" = "임계치 여유 있음";
 "threshold.title.recovered" = "임계치 회복";
+"thermal.change.recovered" = "정상으로 회복";
+"thermal.change.wake" = "깨운 뒤 확인";
+"thermal.detail.scope" = "현재 macOS 열 상태이며 Mac 전체 진단이나 스로틀링 확정은 아닙니다.";
+"thermal.history.empty" = "이번 실행 중 변화 없음";
+"thermal.section.title" = "열 상태";
+"thermal.state.critical" = "위험";
+"thermal.state.fair" = "상승";
+"thermal.state.nominal" = "정상";
+"thermal.state.serious" = "주의";
+"thermal.state.unknown" = "확인 불가";

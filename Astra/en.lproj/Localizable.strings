@@ -45,3 +45,13 @@
 "threshold.title.insufficientData" = "Waiting for Threshold Decision";
 "threshold.title.normal" = "Below Threshold";
 "threshold.title.recovered" = "Threshold Recovered";
+"thermal.change.recovered" = "Recovered to normal";
+"thermal.change.wake" = "Checked after waking";
+"thermal.detail.scope" = "This reflects the current macOS thermal state, not a whole-Mac diagnosis or confirmed throttling.";
+"thermal.history.empty" = "No changes during this run";
+"thermal.section.title" = "Thermal Status";
+"thermal.state.critical" = "Critical";
+"thermal.state.fair" = "Elevated";
+"thermal.state.nominal" = "Normal";
+"thermal.state.serious" = "Caution";
+"thermal.state.unknown" = "Unavailable";

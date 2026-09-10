@@ -15,6 +15,7 @@ It focuses on a small local workflow:
 - sleep, wake, and dark wake interval records
 - 5-second sample collection
 - 30-day local sample retention
+- Current macOS thermal status and the three most recent changes.
 
 ## Accuracy
 
